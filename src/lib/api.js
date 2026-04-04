@@ -110,6 +110,35 @@ export const api = {
       throw new Error(err.message || "Errore di rete");
     }
   },
+  patch: async (url, body) => {
+  try {
+    const res = await fetch(BASE_URL + url, {
+      method: "PATCH",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : null,
+    });
+
+    if (!res.ok) {
+      if (res.status === 401) {
+        if (onUnauthorized) onUnauthorized();
+        return null;
+      }
+      if (res.status === 403) {
+        throw new Error("Accesso negato");
+      }
+      throw new Error(await safeError(res));
+    }
+
+    try {
+      return await res.json();
+    } catch {
+      return null;
+    }
+  } catch (err) {
+    throw new Error(err.message || "Errore di rete");
+  }
+},
 };
 
 async function safeError(res) {

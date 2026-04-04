@@ -47,14 +47,14 @@ export default function DoctorVisitDetail() {
     );
 
   const updateStatus = async (status) => {
-    try {
-      await api.put(`/api/appointments/${id}/status?status=${status}`);
-      await loadVisit();
-      showToast("Stato aggiornato", "success");
-    } catch (err) {
-      showToast(err.message, "error");
-    }
-  };
+  try {
+    await api.put(`/api/appointments/${id}/${status.toLowerCase()}`);
+    await loadVisit();
+    showToast("Stato aggiornato", "success");
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+};
 
   const saveNotes = async () => {
     try {
@@ -80,16 +80,16 @@ export default function DoctorVisitDetail() {
       <div style={styles.card}>
         <p><strong>Data:</strong> {formatDate(visit.date)}</p>
         <p><strong>Paziente:</strong> {visit.patientName}</p>
-        <p><strong>Servizio:</strong> {visit.serviceTypeName}</p>
+        <p><strong>Servizio:</strong> {visit.serviceType?.name}</p>
         <p><strong>Stato:</strong> {visit.status}</p>
 
         <hr />
 
         <h3>Azioni</h3>
         <div style={{ display: "flex", gap: 10 }}>
-          <button onClick={() => updateStatus("ACCEPTED")} className="primary-btn">Accetta</button>
-          <button onClick={() => updateStatus("REJECTED")} className="danger-btn">Rifiuta</button>
-          <button onClick={() => updateStatus("COMPLETED")} className="primary-btn">Completa</button>
+          <button onClick={() => updateStatus("accept")} className="primary-btn">Accetta</button>
+          <button onClick={() => updateStatus("reject")} className="danger-btn">Rifiuta</button>
+          <button onClick={() => updateStatus("complete")} className="primary-btn">Completa</button>
         </div>
 
         <hr />

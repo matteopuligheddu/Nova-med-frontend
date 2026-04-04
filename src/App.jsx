@@ -4,6 +4,8 @@ import { SidebarProvider } from "./context/SidebarContext";
 
 // Home (Login + Registrazione)
 import Home from "./pages/Home";
+import UserProfile from "./pages/profile/UserProfile";
+
 
 // Change password
 import ChangePassword from "./pages/ChangePassword";
@@ -24,11 +26,14 @@ import DoctorDashboard from "./pages/doctor/DoctorDashboard";
 import DoctorAvailability from "./pages/doctor/DoctorAvailability";
 import DoctorVisitsList from "./pages/doctor/DoctorVisitsList";
 import DoctorVisitDetail from "./pages/doctor/DoctorVisitDetail";
+import DoctorServices from "./pages/doctor/DoctorServices";
+import DoctorCalendar from "./pages/doctor/calendar/DoctorCalendar";
 
 // Patient pages
 import PatientDashboard from "./pages/patient/PatientDashboard";
 import BookVisit from "./pages/patient/BookVisit";
 import PatientVisitHistory from "./pages/patient/PatientVisitHistory";
+import PatientAppointments from "./pages/patient/PatientAppointments";
 
 export default function App() {
   return (
@@ -113,6 +118,12 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="/doctor/calendar" 
+        element={
+          <ProtectedRoute doctorOnly>
+            <DoctorCalendar /> 
+          </ProtectedRoute>
+          } />
 
         <Route
           path="/doctor/visits"
@@ -128,6 +139,14 @@ export default function App() {
           element={
             <ProtectedRoute doctorOnly>
               <DoctorVisitDetail />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/doctor/services"
+          element={
+            <ProtectedRoute doctorOnly>
+              <DoctorServices />
             </ProtectedRoute>
           }
         />
@@ -159,6 +178,23 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+          path="/patient/appointments"
+          element={
+            <ProtectedRoute patientOnly>
+              <PatientAppointments />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <UserProfile />
+              </ProtectedRoute>
+            }
+          />
+
 
       </Routes>
     </SidebarProvider>

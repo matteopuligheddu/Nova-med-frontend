@@ -15,23 +15,30 @@ export default function Sidebar() {
     ADMIN: "Amministratore",
   };
 
-  // MENU CORRETTO IN BASE ALLE ROUTE REALI
+  // MENU 
   const menu = {
-    PATIENT: [
-      { to: "/patient/book", label: "Prenota visita", icon: "➕" },
-    ],
+  PATIENT: [
+    { to: "/patient/book", label: "Prenota visita", icon: "➕" },
+    { to: "/patient/appointments", label: "Le mie visite", icon: "📋" },
+    { to: "/profile", label: "Profilo", icon: "👤" },
+  ],
 
-    DOCTOR: [
-      { to: "/doctor/availability", label: "Disponibilità", icon: "📅" },
-    ],
+  DOCTOR: [
+    { to: "/doctor/visits", label: "Le mie visite", icon: "🩺" },
+    { to: "/doctor/availability", label: "Disponibilità", icon: "📅" },
+    { to: "/doctor/services", label: "I miei servizi", icon: "💼" },
+    { to: "/doctor/calendar", label: "Calendario", icon: "📆" },
+    { to: "/profile", label: "Profilo", icon: "👤" },
+  ],
 
-    ADMIN: [
-      { to: "/admin", label: "Dashboard", icon: "🛠️" },
-      { to: "/admin/create-user", label: "Crea utente", icon: "➕" },
-      { to: "/admin/patients", label: "Pazienti", icon: "🧑‍🤝‍🧑" },
-      { to: "/admin/doctors", label: "Medici", icon: "🩺" },
-    ],
-  };
+  ADMIN: [
+    { to: "/admin", label: "Dashboard", icon: "🛠️" },
+    { to: "/admin/create-user", label: "Crea utente", icon: "➕" },
+    { to: "/admin/patients", label: "Pazienti", icon: "🧑‍🤝‍🧑" },
+    { to: "/admin/doctors", label: "Medici", icon: "🩺" },
+    { to: "/profile", label: "Profilo", icon: "👤" },
+  ],
+};
 
   const items = menu[role] || [];
 

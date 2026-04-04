@@ -24,7 +24,7 @@ export default function BookVisit() {
   const [selectedTime, setSelectedTime] = useState("");
 
   // ---------------------------------------------------------
-  // LOAD DOCTORS + SERVICE TYPES
+  // LOAD DOCTORS
   // ---------------------------------------------------------
   useEffect(() => {
     if (loading) return;
@@ -33,11 +33,21 @@ export default function BookVisit() {
     api.get("/api/doctors")
       .then((res) => setDoctors(res || []))
       .catch(() => showToast("Errore nel caricamento dei medici", "error"));
+  }, [user, loading]);
 
-    api.get("/api/service-types")
+  // ---------------------------------------------------------
+  // LOAD SERVICES FOR SELECTED DOCTOR
+  // ---------------------------------------------------------
+  useEffect(() => {
+    if (!doctorId) {
+      setServices([]);
+      return;
+    }
+
+    api.get(`/api/service-types/doctor/${doctorId}`)
       .then((res) => setServices(res || []))
       .catch(() => showToast("Errore nel caricamento dei servizi", "error"));
-  }, [user, loading]);
+  }, [doctorId]);
 
   // ---------------------------------------------------------
   // LOAD SLOTS
@@ -52,7 +62,6 @@ export default function BookVisit() {
         `/api/appointments/doctor/${doctorId}/service/${serviceTypeId}/calendar/day?date=${date}`
       );
 
-      // Il tuo backend restituisce direttamente una lista di slot
       setSlots(data || []);
     } catch (err) {
       showToast(err.message, "error");
@@ -80,7 +89,7 @@ export default function BookVisit() {
             <option value="">Seleziona...</option>
             {doctors.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.firstName} {d.lastName}
+                {d.firstName} {d.lastName} – {d.specialization}
               </option>
             ))}
           </select>
@@ -103,7 +112,11 @@ export default function BookVisit() {
 
         <div style={styles.group}>
           <label>Data</label>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
         </div>
       </div>
 
@@ -120,12 +133,12 @@ export default function BookVisit() {
           <div style={styles.slotGrid}>
             {slots.map((s) => (
               <button
-                key={s.time}
-                className={s.available ? "primary-btn" : "secondary-btn"}
-                disabled={!s.available}
-                onClick={() => openModal(s.time)}
+                key={s.startTime}
+                className={!s.booked ? "primary-btn" : "secondary-btn"}
+                disabled={s.booked}
+                onClick={() => openModal(s.startTime)}
               >
-                {s.time}
+                {s.startTime?.slice(0, 5)}
               </button>
             ))}
           </div>

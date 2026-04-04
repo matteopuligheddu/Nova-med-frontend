@@ -1,42 +1,51 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, setUnauthorizedHandler } from "../lib/api";
+import { useLocation } from "react-router-dom";
 
 const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const location = useLocation();
 
-  // Logout centralizzato
   const logout = async () => {
     try {
       await api.post("/api/auth/logout");
-    } catch {
-      // Ignora errori del logout
-    }
+    } catch {}
     setUser(null);
   };
 
-  // Logout automatico sui 401
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setUser(null);
     });
   }, []);
 
-  // Carica l'utente loggato all'avvio
   useEffect(() => {
     const loadUser = async () => {
+      if (location.pathname === "/register") {
+        setLoading(false);
+        return;
+      }
+
       try {
         const me = await api.get("/api/auth/me");
 
-        // Se deve cambiare password → redirect immediato
-        if (me.mustChangePassword) {
+        if (me.mustChangePassword && location.pathname !== "/change-password") {
           window.location.href = "/change-password";
           return;
         }
 
-        setUser(me);
+        
+        setUser({
+          userId: me.userId,
+          role: me.role,
+          patientId: me.patientId ?? null,
+          doctorId: me.doctorId ?? null,
+          mustChangePassword: me.mustChangePassword
+        });
+
       } catch {
         setUser(null);
       } finally {
@@ -45,7 +54,7 @@ export function AuthProvider({ children }) {
     };
 
     loadUser();
-  }, []);
+  }, [location.pathname]);
 
   const login = async (email, password) => {
     setLoading(true);
@@ -53,13 +62,20 @@ export function AuthProvider({ children }) {
       await api.post("/api/auth/login", { email, password });
       const me = await api.get("/api/auth/me");
 
-      // Se deve cambiare password → redirect immediato
       if (me.mustChangePassword) {
         window.location.href = "/change-password";
         return { success: true, user: me };
       }
 
-      setUser(me);
+      
+      setUser({
+        userId: me.userId,
+        role: me.role,
+        patientId: me.patientId ?? null,
+        doctorId: me.doctorId ?? null,
+        mustChangePassword: me.mustChangePassword
+      });
+
       return { success: true, user: me };
     } catch (err) {
       return { success: false, message: err.message };

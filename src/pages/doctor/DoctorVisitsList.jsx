@@ -14,20 +14,15 @@ export default function DoctorVisitsList() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Aspetta che AuthContext abbia caricato l'utente
-    if (authLoading) return;
+  if (authLoading) return;
+  if (!user) return;
+  if (user.role !== "DOCTOR") return;
 
-    // Se non loggato → non fare nulla
-    if (!user) return;
-
-    // Se non è un doctor → non fare nulla
-    if (user.role !== "DOCTOR") return;
-
-    api.get("/api/appointments/doctor/me")
-      .then(res => res && setVisits(res))
-      .catch(err => showToast(err.message, "error"))
-      .finally(() => setLoading(false));
-  }, [user, authLoading]);
+  api.get(`/api/appointments/doctor/${user.doctorId}`)
+    .then(res => res && setVisits(res))
+    .catch(err => showToast(err.message, "error"))
+    .finally(() => setLoading(false));
+}, [user, authLoading]);
 
   if (loading || authLoading) return <Loader />;
 

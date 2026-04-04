@@ -3,15 +3,17 @@ import { api } from "../lib/api";
 import { useToast } from "../context/ToastContext";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import DashboardLayout from "../components/DashboardLayout";
 
 export default function ChangePassword() {
   const { showToast } = useToast();
   const navigate = useNavigate();
-  const { user } = useAuth(); // <-- user, non me!
+  const { user } = useAuth();
 
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const handleSubmit = async () => {
     if (!oldPassword || !newPassword || !confirmPassword) {
@@ -24,6 +26,8 @@ export default function ChangePassword() {
       return;
     }
 
+    setSaving(true);
+
     try {
       await api.post("/api/auth/change-password", {
         oldPassword,
@@ -32,25 +36,26 @@ export default function ChangePassword() {
 
       showToast("Password cambiata con successo", "success");
 
-      // Redirect in base al ruolo
-      if (user?.role === "ADMIN") navigate("/admin");
-      if (user?.role === "DOCTOR") navigate("/doctor/availability");
-      if (user?.role === "PATIENT") navigate("/patient/book");
+      // Redirect intelligente
+      if (user?.role === "ADMIN") navigate("/profile");
+      if (user?.role === "DOCTOR") navigate("/profile");
+      if (user?.role === "PATIENT") navigate("/profile");
 
     } catch (err) {
       showToast(err.message, "error");
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
-    <div style={styles.page}>
+    <DashboardLayout title="Cambia Password">
       <div style={styles.card}>
         <h2>Cambia Password</h2>
 
         <div style={styles.group}>
-          <label style={styles.label}>Password attuale</label>
+          <label>Password attuale</label>
           <input
-            style={styles.input}
             type="password"
             value={oldPassword}
             onChange={(e) => setOldPassword(e.target.value)}
@@ -58,9 +63,8 @@ export default function ChangePassword() {
         </div>
 
         <div style={styles.group}>
-          <label style={styles.label}>Nuova password</label>
+          <label>Nuova password</label>
           <input
-            style={styles.input}
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
@@ -68,51 +72,34 @@ export default function ChangePassword() {
         </div>
 
         <div style={styles.group}>
-          <label style={styles.label}>Conferma nuova password</label>
+          <label>Conferma nuova password</label>
           <input
-            style={styles.input}
             type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
           />
         </div>
 
-        <button className="primary-btn" onClick={handleSubmit}>
-          Cambia Password
+        <button className="primary-btn" onClick={handleSubmit} disabled={saving}>
+          {saving ? "Salvataggio..." : "Cambia Password"}
         </button>
       </div>
-    </div>
+    </DashboardLayout>
   );
 }
 
 const styles = {
-  page: {
-    background: "#121212",
-    minHeight: "100vh",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    color: "white",
-  },
   card: {
     background: "#1e1e1e",
     padding: 30,
     borderRadius: 10,
-    width: 350,
+    color: "white",
+    maxWidth: 400,
+    margin: "0 auto",
   },
   group: {
     display: "flex",
     flexDirection: "column",
     marginBottom: 12,
-  },
-  label: {
-    marginBottom: 6,
-  },
-  input: {
-    padding: "10px",
-    borderRadius: 6,
-    border: "1px solid #444",
-    background: "#2a2a2a",
-    color: "white",
   },
 };

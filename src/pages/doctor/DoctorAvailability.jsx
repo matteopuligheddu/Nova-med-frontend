@@ -3,20 +3,27 @@ import { api } from "../../lib/api";
 import { useToast } from "../../context/ToastContext";
 import DashboardLayout from "../../components/DashboardLayout";
 import Loader from "../../components/Loader";
-import { useAuth } from "../../context/AuthContext";  
+import { useAuth } from "../../context/AuthContext";
 
 export default function DoctorAvailability() {
   const { showToast } = useToast();
-  const { user, loading: authLoading } = useAuth();  
+  const { user, loading: authLoading } = useAuth();
 
   const [loading, setLoading] = useState(true);
 
+  // Form aggiunta
   const [dayOfWeek, setDayOfWeek] = useState("MONDAY");
   const [startTime, setStartTime] = useState("09:00");
   const [endTime, setEndTime] = useState("13:00");
-  const [slotMinutes, setSlotMinutes] = useState(20);
 
+  // Lista disponibilità
   const [availability, setAvailability] = useState([]);
+
+  // Modal modifica
+  const [editing, setEditing] = useState(null);
+  const [editDay, setEditDay] = useState("");
+  const [editStart, setEditStart] = useState("");
+  const [editEnd, setEditEnd] = useState("");
 
   const loadAvailability = async () => {
     try {
@@ -28,13 +35,8 @@ export default function DoctorAvailability() {
   };
 
   useEffect(() => {
-    // Aspetta che AuthContext abbia caricato l'utente
     if (authLoading) return;
-
-    // Se non loggato → non fare nulla
     if (!user) return;
-
-    // Se non è un doctor → non fare nulla
     if (user.role !== "DOCTOR") return;
 
     loadAvailability().finally(() => setLoading(false));
@@ -46,17 +48,11 @@ export default function DoctorAvailability() {
       return;
     }
 
-    if (slotMinutes < 5) {
-      showToast("La durata minima è 5 minuti", "error");
-      return;
-    }
-
     try {
       await api.post(`/api/availability/doctor/${user.doctorId}`, {
         dayOfWeek,
         startTime,
-        endTime,
-        slotMinutes,
+        endTime
       });
 
       showToast("Disponibilità salvata", "success");
@@ -70,8 +66,38 @@ export default function DoctorAvailability() {
     if (!window.confirm("Eliminare questa disponibilità?")) return;
 
     try {
-      await api.delete(`/api/availability/${Id}`);
+      await api.delete(`/api/availability/${id}`);
       showToast("Disponibilità eliminata", "success");
+      loadAvailability();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  };
+
+  // Apri modal modifica
+  const openEditModal = (a) => {
+    setEditing(a);
+    setEditDay(a.dayOfWeek);
+    setEditStart(a.startTime);
+    setEditEnd(a.endTime);
+  };
+
+  // Salva modifica
+  const saveEdit = async () => {
+    if (editEnd <= editStart) {
+      showToast("L'orario di fine deve essere successivo all'inizio", "error");
+      return;
+    }
+
+    try {
+      await api.put(`/api/availability/${editing.id}`, {
+        dayOfWeek: editDay,
+        startTime: editStart,
+        endTime: editEnd
+      });
+
+      showToast("Disponibilità aggiornata", "success");
+      setEditing(null);
       loadAvailability();
     } catch (err) {
       showToast(err.message, "error");
@@ -82,6 +108,7 @@ export default function DoctorAvailability() {
 
   return (
     <DashboardLayout title="La tua disponibilità">
+      {/* FORM AGGIUNTA */}
       <div style={styles.card}>
         <h3>Aggiungi disponibilità</h3>
 
@@ -108,20 +135,12 @@ export default function DoctorAvailability() {
           <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
         </div>
 
-        <div style={styles.group}>
-          <label>Durata slot (minuti)</label>
-          <input
-            type="number"
-            value={slotMinutes}
-            onChange={(e) => setSlotMinutes(Number(e.target.value))}
-          />
-        </div>
-
         <button className="primary-btn" onClick={saveAvailability}>
           ➕ Aggiungi disponibilità
         </button>
       </div>
 
+      {/* LISTA DISPONIBILITÀ */}
       <div style={{ ...styles.card, marginTop: 20 }}>
         <h3>Disponibilità esistenti</h3>
 
@@ -131,7 +150,6 @@ export default function DoctorAvailability() {
               <th>Giorno</th>
               <th>Inizio</th>
               <th>Fine</th>
-              <th>Slot</th>
               <th></th>
             </tr>
           </thead>
@@ -142,8 +160,15 @@ export default function DoctorAvailability() {
                 <td>{a.dayOfWeek}</td>
                 <td>{a.startTime}</td>
                 <td>{a.endTime}</td>
-                <td>{a.slotMinutes} min</td>
                 <td>
+                  <button
+                    className="secondary-btn"
+                    style={{ marginRight: 8 }}
+                    onClick={() => openEditModal(a)}
+                  >
+                    ✏️ Modifica
+                  </button>
+
                   <button className="danger-btn" onClick={() => deleteAvailability(a.id)}>
                     🗑 Elimina
                   </button>
@@ -153,6 +178,58 @@ export default function DoctorAvailability() {
           </tbody>
         </table>
       </div>
+
+      {/* MODAL MODIFICA */}
+      {editing && (
+        <div style={styles.modalOverlay}>
+          <div style={styles.modal}>
+            <h3>Modifica disponibilità</h3>
+
+            <div style={styles.group}>
+              <label>Giorno</label>
+              <select value={editDay} onChange={(e) => setEditDay(e.target.value)}>
+                <option value="MONDAY">Lunedì</option>
+                <option value="TUESDAY">Martedì</option>
+                <option value="WEDNESDAY">Mercoledì</option>
+                <option value="THURSDAY">Giovedì</option>
+                <option value="FRIDAY">Venerdì</option>
+                <option value="SATURDAY">Sabato</option>
+                <option value="SUNDAY">Domenica</option>
+              </select>
+            </div>
+
+            <div style={styles.group}>
+              <label>Orario inizio</label>
+              <input
+                type="time"
+                value={editStart}
+                onChange={(e) => setEditStart(e.target.value)}
+              />
+            </div>
+
+            <div style={styles.group}>
+              <label>Orario fine</label>
+              <input
+                type="time"
+                value={editEnd}
+                onChange={(e) => setEditEnd(e.target.value)}
+              />
+            </div>
+
+            <button className="primary-btn" onClick={saveEdit}>
+              💾 Salva modifiche
+            </button>
+
+            <button
+              className="danger-btn"
+              style={{ marginTop: 10 }}
+              onClick={() => setEditing(null)}
+            >
+              ❌ Annulla
+            </button>
+          </div>
+        </div>
+      )}
     </DashboardLayout>
   );
 }
@@ -172,6 +249,25 @@ const styles = {
   table: {
     width: "100%",
     borderCollapse: "collapse",
+    color: "white",
+  },
+  modalOverlay: {
+    position: "fixed",
+    top: 0,
+    left: 0,
+    width: "100vw",
+    height: "100vh",
+    background: "rgba(0,0,0,0.6)",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 2000,
+  },
+  modal: {
+    background: "#1e1e1e",
+    padding: 20,
+    borderRadius: 10,
+    width: 300,
     color: "white",
   },
 };
